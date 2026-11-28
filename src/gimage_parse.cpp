@@ -1889,13 +1889,13 @@ std::map<std::string,std::string> parse_tone(std::string paramstring)
 		else if (p[0] == "agx") {
 			pmap["mode"] = "agx";
 			pmap["cmdlabel"] = "tone:agx";
-			pmap["saturation"] = "1.0";
+			pmap["linear"] = "true";
 			if (psize >= 1) {
-				if (isFloat(p[1])) {
-					pmap["saturation"] = p[1]; 
+				if (p[1] == "false" | p[1] == "true") {
+					pmap["linear"] = p[1]; 
 				}
 				else {
-					pmap["error"] = string_format("tone:ParseError - Expected float saturation, instead got: %s", p[1].c_str()); 
+					pmap["error"] = string_format("tone:ParseError - Expected boolean (true/false) linear, instead got: %s", p[1].c_str()); 
 					return pmap;
 				}
 			}

@@ -3163,14 +3163,18 @@ void gImage::ApplyToneMapDualLogistic(std::map<std::string, std::string> paramet
 
 //AgX Tone Mapper
 //
-//Credit: Guillermo Luijk, dcraw Tutorial,
-//http://www.guillermoluijk.com/tutorial/dcraw/index_en.htm
+//Credit: Adapted for C++ by Google Gemini from the GLSL implementation by Benjamin Wrensch 
+//Original Concept: Troy Sobatka
 //
-//Guillermo demonstrates using single channel curves to manually apply white balance 
-//multipliers, and this is automatically implemented below using a tone line
-//akin to ApplyToneLine() above.  The multipliers should be percentages of the 
-//largest channel value of a selected neutral pixel, e,g, for a RGB triplet of 
-//165,172,204, the RGB multipliers should be 0.8088,0.8431,1.00
+//You'll be better served reading about AgX here:
+//
+//https://docs.darktable.org/usermanual/development/en/module-reference/processing-modules/agx/
+//
+//than from any drivel I could muster.
+//
+//Note: I implement the AgX algorithm with only one parameter: boolean linear=true.  If linear=true,
+//my AgX implementation will back out the gamma 2.2 sRGB tone curve.  Also pulled out the look transform
+//to make it a separate rawproc tool, ostenibly to be used subsequent to agx.
 //
 
 enum class Look {
@@ -3221,18 +3225,94 @@ enum class Look {
 		};
 	}
 
+
+	// Optional: Convert display-encoded sRGB [0, 1] back to linear display values
+	// if your render pipeline performs automatic sRGB hardware framebuffer conversion.
+	pix srgbToLinear(const pix& srgb) {
+		auto toLin = [](float c) {
+			return (c <= 0.04045f)
+				? (c / 12.92f)
+				: std::pow((c + 0.055f) / 1.055f, 2.4f);
+		};
+		return {toLin(srgb.r), toLin(srgb.g), toLin(srgb.b)};
+	}
+	
+	pix tonemap(pix linearRec709, bool linear) {
+		constexpr float kMinEv = -12.47393f;
+		constexpr float kMaxEv =  4.026069f;
+		constexpr float kInvEvRange = 1.0f / (kMaxEv - kMinEv);
+		
+		Look look = Look::None;
+		//Look look = Look::Punchy;
+		//Look look = Look::Golden;
+
+		// 1. Clamp negative out-of-gamut values and apply inset matrix
+		pix val{
+			std::max(linearRec709.r, 0.0f),
+			std::max(linearRec709.g, 0.0f),
+			std::max(linearRec709.b, 0.0f)
+		};
+		val = mul(kInsetMatrix, val);
+
+		// 2. Log2 encoding and normalization to [0, 1]
+		auto encodeLog = [=](float c) {
+			float ev = std::clamp(std::log2(std::max(c, 1e-10f)), kMinEv, kMaxEv);
+			return (ev - kMinEv) * kInvEvRange;
+		};
+		val = {encodeLog(val.r), encodeLog(val.g), encodeLog(val.b)};
+		
+		//val = applyLook(val, look, saturation);
+
+		// 3. Apply sigmoid contrast curve (outputs non-linear display space)
+		val = defaultContrastApprox(val);
+
+		// 4. Apply inverse outset matrix
+		val = mul(kOutsetMatrix, val);
+
+		// 5. Optional creative look & final clamp
+		//val = applyLook(val, look, saturation);
+		
+		// 6. Optional revert to linear, obstensibly for workflows that do the EOTF later
+		if (linear) val = srgbToLinear(val);
+
+		return {
+			std::clamp(val.r, 0.0f, 1.0f),
+			std::clamp(val.g, 0.0f, 1.0f),
+			std::clamp(val.b, 0.0f, 1.0f)
+		};
+	}
+
+void gImage::ApplyToneMapAgX(bool linear, int threadcount)
+{
+	// Converts scene-referred linear Rec. 709 RGB to display-referred sRGB-encoded RGB.
+	#pragma omp parallel for num_threads(threadcount)
+	for (unsigned i=0; i<image.size(); i++) {
+		image[i] =  tonemap(image[i], linear);
+	}
+}
+
+
+
 	// ASC-CDL creative look applied in curved display space
-	pix applyLook(pix val, Look look, float saturation) {
+	pix applyLook(pix val, float slopeR, float slopeG, float slopeB, 
+						float offsetR, float offsetG, float offsetB, 
+						float powerR, float powerG, float powerB, 
+						float saturation=1.0)
+		{
 		//if (look == Look::None) return val;
 
 		constexpr pix lumaWeights{0.2126f, 0.7152f, 0.0722f};
 		float luma = val.r * lumaWeights.r + val.g * lumaWeights.g + val.b * lumaWeights.b;
 
-		pix slope{1.0f, 1.0f, 1.0f};
-		pix offset{0.0f, 0.0f, 0.0f};
-		pix power{1.0f, 1.0f, 1.0f};
+		//pix slope{1.0f, 1.0f, 1.0f};
+		//pix offset{0.0f, 0.0f, 0.0f};
+		//pix power{1.0f, 1.0f, 1.0f};
+		pix slope{slopeR, slopeG, slopeB};
+		pix offset{offsetR, offsetB, offsetG};
+		pix power{powerR, powerG, powerB};
 		float sat = saturation;
 
+		/*
 		if (look == Look::Golden) {
 			slope  = {1.0f, 0.9f, 0.5f};
 			power  = {0.8f, 0.8f, 0.8f};
@@ -3241,6 +3321,7 @@ enum class Look {
 			power  = {1.35f, 1.35f, 1.35f};
 			sat    = 1.4f;
 		}
+		*/
 
 		auto cdl = [](float c, float s, float o, float p) {
 			return std::pow(std::max(c * s + o, 0.0f), p);
@@ -3257,64 +3338,16 @@ enum class Look {
 		};
 	}
 
-	// Optional: Convert display-encoded sRGB [0, 1] back to linear display values
-	// if your render pipeline performs automatic sRGB hardware framebuffer conversion.
-	pix srgbToLinear(const pix& srgb) {
-		auto toLin = [](float c) {
-			return (c <= 0.04045f)
-				? (c / 12.92f)
-				: std::pow((c + 0.055f) / 1.055f, 2.4f);
-		};
-		return {toLin(srgb.r), toLin(srgb.g), toLin(srgb.b)};
-	}
-	
-	pix tonemap(pix linearRec709,  float saturation=1.0) {
-		constexpr float kMinEv = -12.47393f;
-		constexpr float kMaxEv =  4.026069f;
-		constexpr float kInvEvRange = 1.0f / (kMaxEv - kMinEv);
-		
-		Look look = Look::None;
-
-		// 1. Clamp negative out-of-gamut values and apply inset matrix
-		pix val{
-			std::max(linearRec709.r, 0.0f),
-			std::max(linearRec709.g, 0.0f),
-			std::max(linearRec709.b, 0.0f)
-		};
-		val = mul(kInsetMatrix, val);
-
-		// 2. Log2 encoding and normalization to [0, 1]
-		auto encodeLog = [=](float c) {
-			float ev = std::clamp(std::log2(std::max(c, 1e-10f)), kMinEv, kMaxEv);
-			return (ev - kMinEv) * kInvEvRange;
-		};
-		val = {encodeLog(val.r), encodeLog(val.g), encodeLog(val.b)};
-
-		// 3. Apply sigmoid contrast curve (outputs non-linear display space)
-		val = defaultContrastApprox(val);
-
-		// 4. Apply inverse outset matrix
-		val = mul(kOutsetMatrix, val);
-
-		// 5. Optional creative look & final clamp
-		val = applyLook(val, look, saturation);
-		
-		//val = srgbToLinear(val);
-
-		return {
-			std::clamp(val.r, 0.0f, 1.0f),
-			std::clamp(val.g, 0.0f, 1.0f),
-			std::clamp(val.b, 0.0f, 1.0f)
-		};
-	}
-
-void gImage::ApplyToneMapAgX(float saturation, int threadcount)
+void gImage::ApplyCDL(	float slopeR, float slopeG, float slopeB, 
+						float offsetR, float offsetG, float offsetB, 
+						float powerR, float powerG, float powerB, 
+						float saturation, int threadcount)
 {
-	// Converts scene-referred linear Rec. 709 RGB to display-referred sRGB-encoded RGB.
 	#pragma omp parallel for num_threads(threadcount)
 	for (unsigned i=0; i<image.size(); i++) {
-		image[i] =  tonemap(image[i], saturation);
+		image[i] =  applyLook(image[i], slopeR, slopeG, slopeB, offsetR, offsetG, offsetB, powerR, powerG, powerB, saturation);
 	}
+	
 }
 
 

@@ -1608,13 +1608,14 @@ std::map<std::string,std::string> process_tone(gImage &dib, std::map<std::string
 			imgmsg = string_format("filmic,%s,%s,%s,%s,%s",params["A"].c_str(),params["B"].c_str(),params["C"].c_str(),params["D"].c_str(),params["power"].c_str());
 		}
 		else if (params["mode"] == "agx") {
-			float saturation = atof(params["saturation"].c_str());
+			bool linear = true;
+			if (params["linear"] == "false") linear = false;
 			_mark();
-			dib.ApplyToneMapAgX(saturation, threadcount);
+			dib.ApplyToneMapAgX(linear, threadcount);
 			result["duration"] = std::to_string(_duration());
 			result["treelabel"] = "tone:agx";
-			result["commandstring"] = string_format("tone:agx,%s",params["saturation"].c_str());
-			imgmsg = string_format("agx %s", params["saturation"].c_str());
+			result["commandstring"] = string_format("tone:agx,%s",params["linear"].c_str());
+			imgmsg = string_format("agx %s", params["linear"].c_str());
 		}
 		result["imgmsg"] = string_format("%s (%d threads, %ssec)",imgmsg.c_str(), threadcount, result["duration"].c_str());
 

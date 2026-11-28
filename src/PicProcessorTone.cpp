@@ -31,6 +31,7 @@
 #define TONEFILMICRESET 7913
 #define TONECURVECOPY 7914
 #define TONEAGX 7915
+#define TONELINEAR 7916
 
 class ToneCurveDialog: public wxDialog
 {
@@ -107,7 +108,9 @@ class TonePanel: public PicProcPanel
 			dlL = new myFloatCtrl(this, wxID_ANY, "L:", atof(myConfig::getConfig().getValueOrDefault("tool.tone.doublelogistic.L","0.002").c_str()), 3, wxDefaultPosition, wxSize(55,TEXTCTRLHEIGHT));
 			//parm tool.tone.doublelogistic.c: Default value for doublelogistic c operator power, sets the height of the right equation.  Default=3.0
 			dlc = new myFloatCtrl(this, wxID_ANY, "c:", atof(myConfig::getConfig().getValueOrDefault("tool.tone.doublelogistic.c","3.0").c_str()), 2, wxDefaultPosition, wxSize(47,TEXTCTRLHEIGHT));
-			agxsaturation = new myFloatCtrl(this, wxID_ANY, "saturation:", atof(myConfig::getConfig().getValueOrDefault("tool.tone.agx.saturation","1.0").c_str()), 2, wxDefaultPosition, wxSize(47,TEXTCTRLHEIGHT));
+			
+			agxlinear = new wxCheckBox(this, TONELINEAR, _("linear"));
+			agxlinear->SetValue(false);
 
 			wxArrayString str;
 			str.Add("channel");
@@ -188,7 +191,7 @@ class TonePanel: public PicProcPanel
 			m->AddRowItem(new wxStaticLine(this, wxID_ANY), wxSizerFlags(1).Left().Border(wxLEFT|wxRIGHT|wxTOP|wxBOTTOM));
 			m->NextRow();
 			m->AddRowItem(agxb, flags);
-			m->AddRowItem(agxsaturation, flags);
+			m->AddRowItem(agxlinear, flags);
 			
 			m->NextRow(wxSizerFlags().Expand());
 			m->AddRowItem(new wxStaticLine(this, wxID_ANY), wxSizerFlags(1).Left().Border(wxLEFT|wxRIGHT|wxTOP|wxBOTTOM));
@@ -219,6 +222,7 @@ class TonePanel: public PicProcPanel
 			Bind(myFLOATCTRL_UPDATE, &TonePanel::floatParamUpdated, this);
 			Bind(wxEVT_CHECKBOX, &TonePanel::onEnable, this, TONEENABLE);
 			Bind(wxEVT_CHECKBOX, &TonePanel::OnNorm, this, TONENORM);
+			Bind(wxEVT_CHECKBOX, &TonePanel::OnNorm, this, TONELINEAR);  //uses same event routine as TONENORM
 			Bind(wxEVT_RADIOBUTTON, &TonePanel::OnButton, this);
 			Bind(wxEVT_CHOICE, &TonePanel::reinopChanged, this);
 			Bind(wxEVT_CHAR_HOOK, &TonePanel::OnKey,  this);
@@ -291,12 +295,13 @@ class TonePanel: public PicProcPanel
 				agxb->SetValue(true);
 				tonemode = TONEAGX;
 				if (p.GetCount() >=2) 
-					agxsaturation->SetFloatValue(atof(p[1].c_str()));
+					if (p[1] == "true")
+					agxlinear->SetValue(true);
 				else
-					agxsaturation->SetFloatValue(1.0);
+					agxlinear->SetValue(false);
 			}
 			else {
-				agxsaturation->SetFloatValue(1.0);
+				agxlinear->SetValue(false);
 			}
 
 		}
@@ -444,7 +449,10 @@ class TonePanel: public PicProcPanel
 						q->setParams(wxString::Format("filmic,%0.2f,%0.2f,%0.2f,%0.2f,%0.2f",filmicA->GetFloatValue(),filmicB->GetFloatValue(),filmicC->GetFloatValue(),filmicD->GetFloatValue(),power->GetFloatValue()));
 					break;
 				case TONEAGX:
-					q->setParams(wxString::Format("agx,%0.2f",agxsaturation->GetFloatValue()));
+					if (agxlinear->GetValue())
+						q->setParams(wxString::Format("agx,true"));
+					else
+						q->setParams(wxString::Format("agx,false"));
 					break;
 			}
 			//if (tc) tc->SetCurve(makeXArray(10000));
@@ -511,7 +519,10 @@ class TonePanel: public PicProcPanel
 				X.Apply1DLUT(lut);
 			}
 			else if (agxb->GetValue()) {
-				X.ApplyToneMapAgX(agxsaturation->GetFloatValue());
+				if (agxlinear->GetValue())
+					X.ApplyToneMapAgX(true);
+				else
+					X.ApplyToneMapAgX(false);
 			}
 			else if (filmicb->GetValue()) {
 				X.ApplyToneMapFilmic(filmicA->GetFloatValue(),filmicB->GetFloatValue(),filmicC->GetFloatValue(),filmicD->GetFloatValue(),power->GetFloatValue(), tonenorm->GetValue());
@@ -523,7 +534,7 @@ class TonePanel: public PicProcPanel
 	private:
 		wxTimer t;
 		myFloatCtrl *gamma, *filmicA, *filmicB, *filmicC, *filmicD, *power, *dlL, *dlc, *agxsaturation;
-		wxCheckBox *enablebox, *tonenorm;
+		wxCheckBox *enablebox, *tonenorm, *agxlinear;
 		wxRadioButton *gamb, *reinb, *log2b, *hybloggamb, *filmicb, *doublelogisticb, *lutb, *agxb;
 		wxTextCtrl *lutfile;
 		wxChoice *reinop;
