@@ -29,6 +29,11 @@ using half_float::half;
 
 struct pix {
 	PIXTYPE r, g, b;
+	
+	constexpr pix operator+(const pix& o) const { return {r + o.r, g + o.g, b + o.b}; }
+    constexpr pix operator-(const pix& o) const { return {r - o.r, g - o.g, b - o.b}; }
+    constexpr pix operator*(const pix& o) const { return {r * o.r, g * o.g, b * o.b}; }
+    constexpr pix operator*(float s) const       { return {r * s, g * s, b * s}; }
 };
 
 struct histogramdata {
@@ -266,6 +271,7 @@ class gImage
 		void ApplyToneLine(double low, double high, GIMAGE_CHANNEL channel, int threadcount=0);
 		bool ApplyHaldCLUT(std::string filename, int threadcount=0);
 		bool Apply1DLUT(std::vector<pix> lut, int threadcount=0);
+		void ApplyToneMapAgX(float saturation, int threadcount=0);
 
 
 		//image geometry algorithms:
