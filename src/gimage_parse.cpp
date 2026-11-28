@@ -1715,6 +1715,7 @@ std::map<std::string,std::string> parse_subtract(std::string paramstring)
 //img <li><b>:loggamma</b></li>
 //img <li><b>:lut,lutfile</b></li>
 //img <li><b>:filmic[,&lt;Afloat&gt;,&lt;Bfloat&gt;,&lt;Cfloat&gt;,&lt;Dfloat&gt;][,&lt;pfloat&gt;][,norm]</b></li>
+//img <li><b>:agx[,&lt;saturation&gt;]</b></li>
 //img </ul>
 //img </li><br>
 std::map<std::string,std::string> parse_tone(std::string paramstring)
@@ -1881,6 +1882,20 @@ std::map<std::string,std::string> parse_tone(std::string paramstring)
 				}
 				else {
 					pmap["error"] = string_format("tone:ParseError - Unrecognized token: %s", p[6].c_str()); 
+					return pmap;
+				}
+			}
+		}
+		else if (p[0] == "agx") {
+			pmap["mode"] = "agx";
+			pmap["cmdlabel"] = "tone:agx";
+			pmap["saturation"] = "1.0";
+			if (psize >= 1) {
+				if (isFloat(p[1])) {
+					pmap["saturation"] = p[1]; 
+				}
+				else {
+					pmap["error"] = string_format("tone:ParseError - Expected float saturation, instead got: %s", p[1].c_str()); 
 					return pmap;
 				}
 			}

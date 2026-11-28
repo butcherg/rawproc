@@ -30,6 +30,7 @@
 #define TONENORM 7912
 #define TONEFILMICRESET 7913
 #define TONECURVECOPY 7914
+#define TONEAGX 7915
 
 class ToneCurveDialog: public wxDialog
 {
@@ -77,6 +78,7 @@ class TonePanel: public PicProcPanel
 			hybloggamb = new wxRadioButton(this, TONELOGGAM, _("loggamma"));
 			filmicb = new wxRadioButton(this, TONEFILMIC, _("filmic"));
 			doublelogisticb = new wxRadioButton(this, TONEDUALLOGISTIC, _("doublelogistic"));
+			agxb = new wxRadioButton(this, TONEAGX, _("agx"));
 			lutb = new wxRadioButton(this, TONELUT, _("lut"));
 
 			lutfile = new wxTextCtrl(this, wxID_ANY, "(none)", wxDefaultPosition, wxSize(150,TEXTCTRLHEIGHT));
@@ -105,6 +107,7 @@ class TonePanel: public PicProcPanel
 			dlL = new myFloatCtrl(this, wxID_ANY, "L:", atof(myConfig::getConfig().getValueOrDefault("tool.tone.doublelogistic.L","0.002").c_str()), 3, wxDefaultPosition, wxSize(55,TEXTCTRLHEIGHT));
 			//parm tool.tone.doublelogistic.c: Default value for doublelogistic c operator power, sets the height of the right equation.  Default=3.0
 			dlc = new myFloatCtrl(this, wxID_ANY, "c:", atof(myConfig::getConfig().getValueOrDefault("tool.tone.doublelogistic.c","3.0").c_str()), 2, wxDefaultPosition, wxSize(47,TEXTCTRLHEIGHT));
+			agxsaturation = new myFloatCtrl(this, wxID_ANY, "saturation:", atof(myConfig::getConfig().getValueOrDefault("tool.tone.agx.saturation","1.0").c_str()), 2, wxDefaultPosition, wxSize(47,TEXTCTRLHEIGHT));
 
 			wxArrayString str;
 			str.Add("channel");
@@ -179,6 +182,13 @@ class TonePanel: public PicProcPanel
 			m->AddRowItem(filmicC, flags);
 			//m->NextRow();
 			m->AddRowItem(filmicD, flags);
+			
+			//agx
+			m->NextRow(wxSizerFlags().Expand());
+			m->AddRowItem(new wxStaticLine(this, wxID_ANY), wxSizerFlags(1).Left().Border(wxLEFT|wxRIGHT|wxTOP|wxBOTTOM));
+			m->NextRow();
+			m->AddRowItem(agxb, flags);
+			m->AddRowItem(agxsaturation, flags);
 			
 			m->NextRow(wxSizerFlags().Expand());
 			m->AddRowItem(new wxStaticLine(this, wxID_ANY), wxSizerFlags(1).Left().Border(wxLEFT|wxRIGHT|wxTOP|wxBOTTOM));
@@ -276,6 +286,17 @@ class TonePanel: public PicProcPanel
 				if (p.GetCount() >=7) 
 					if (p[6] == "norm")
 						tonenorm->SetValue(true);
+			}
+			if (p[0] == "agx") {
+				agxb->SetValue(true);
+				tonemode = TONEAGX;
+				if (p.GetCount() >=2) 
+					agxsaturation->SetFloatValue(atof(p[1].c_str()));
+				else
+					agxsaturation->SetFloatValue(1.0);
+			}
+			else {
+				agxsaturation->SetFloatValue(1.0);
 			}
 
 		}
@@ -422,6 +443,9 @@ class TonePanel: public PicProcPanel
 					else
 						q->setParams(wxString::Format("filmic,%0.2f,%0.2f,%0.2f,%0.2f,%0.2f",filmicA->GetFloatValue(),filmicB->GetFloatValue(),filmicC->GetFloatValue(),filmicD->GetFloatValue(),power->GetFloatValue()));
 					break;
+				case TONEAGX:
+					q->setParams(wxString::Format("agx,%0.2f",agxsaturation->GetFloatValue()));
+					break;
 			}
 			//if (tc) tc->SetCurve(makeXArray(10000));
 			tcpane->SetCurve(makeXArray(10000));
@@ -432,7 +456,7 @@ class TonePanel: public PicProcPanel
 
 		void floatParamChanged(wxCommandEvent& event)
 		{
-			if (gamb->GetValue() | filmicb->GetValue() | doublelogisticb->GetValue()) t.Start(500,wxTIMER_ONE_SHOT);
+			if (gamb->GetValue() | filmicb->GetValue() | doublelogisticb->GetValue() | agxb->GetValue()) t.Start(500,wxTIMER_ONE_SHOT);
 		}
 		
 		void floatParamUpdated(wxCommandEvent& event)
@@ -440,6 +464,7 @@ class TonePanel: public PicProcPanel
 			if (gamb->GetValue()) processTone(TONEGAMMA);
 			if (filmicb->GetValue()) processTone(TONEFILMIC);
 			if (doublelogisticb->GetValue()) processTone(TONEDUALLOGISTIC);
+			if (agxb->GetValue()) processTone(TONEAGX);
 		}
 		
 		void OnTimer(wxTimerEvent& event)
@@ -447,6 +472,7 @@ class TonePanel: public PicProcPanel
 			if (gamb->GetValue()) processTone(TONEGAMMA);
 			else if (filmicb->GetValue()) processTone(TONEFILMIC);
 			else if (doublelogisticb->GetValue()) processTone(TONEDUALLOGISTIC);
+			else if (agxb->GetValue()) processTone(TONEAGX);
 		}
 
 		std::vector<float> makeXArray(unsigned arraysize)
@@ -484,17 +510,21 @@ class TonePanel: public PicProcPanel
 				infile.close();
 				X.Apply1DLUT(lut);
 			}
-			else if (filmicb->GetValue())  X.ApplyToneMapFilmic(filmicA->GetFloatValue(),filmicB->GetFloatValue(),filmicC->GetFloatValue(),filmicD->GetFloatValue(),power->GetFloatValue(), tonenorm->GetValue());
-
+			else if (agxb->GetValue()) {
+				X.ApplyToneMapAgX(agxsaturation->GetFloatValue());
+			}
+			else if (filmicb->GetValue()) {
+				X.ApplyToneMapFilmic(filmicA->GetFloatValue(),filmicB->GetFloatValue(),filmicC->GetFloatValue(),filmicD->GetFloatValue(),power->GetFloatValue(), tonenorm->GetValue());
+			}
 			for (unsigned i=0; i<x.size(); i++) xarray.push_back(x[i].r);
 			return xarray;
 		}
 
 	private:
 		wxTimer t;
-		myFloatCtrl *gamma, *filmicA, *filmicB, *filmicC, *filmicD, *power, *dlL, *dlc;
+		myFloatCtrl *gamma, *filmicA, *filmicB, *filmicC, *filmicD, *power, *dlL, *dlc, *agxsaturation;
 		wxCheckBox *enablebox, *tonenorm;
-		wxRadioButton *gamb, *reinb, *log2b, *hybloggamb, *filmicb, *doublelogisticb, *lutb;
+		wxRadioButton *gamb, *reinb, *log2b, *hybloggamb, *filmicb, *doublelogisticb, *lutb, *agxb;
 		wxTextCtrl *lutfile;
 		wxChoice *reinop;
 		myToneCurvePane *tcpane;

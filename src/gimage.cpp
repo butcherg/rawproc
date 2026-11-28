@@ -3222,8 +3222,8 @@ enum class Look {
 	}
 
 	// ASC-CDL creative look applied in curved display space
-	pix applyLook(pix val, Look look) {
-		if (look == Look::None) return val;
+	pix applyLook(pix val, Look look, float saturation) {
+		//if (look == Look::None) return val;
 
 		constexpr pix lumaWeights{0.2126f, 0.7152f, 0.0722f};
 		float luma = val.r * lumaWeights.r + val.g * lumaWeights.g + val.b * lumaWeights.b;
@@ -3231,7 +3231,7 @@ enum class Look {
 		pix slope{1.0f, 1.0f, 1.0f};
 		pix offset{0.0f, 0.0f, 0.0f};
 		pix power{1.0f, 1.0f, 1.0f};
-		float sat = 1.0f;
+		float sat = saturation;
 
 		if (look == Look::Golden) {
 			slope  = {1.0f, 0.9f, 0.5f};
@@ -3268,10 +3268,12 @@ enum class Look {
 		return {toLin(srgb.r), toLin(srgb.g), toLin(srgb.b)};
 	}
 	
-	pix tonemap(pix linearRec709, Look look = Look::None) {
+	pix tonemap(pix linearRec709,  float saturation=1.0) {
 		constexpr float kMinEv = -12.47393f;
 		constexpr float kMaxEv =  4.026069f;
 		constexpr float kInvEvRange = 1.0f / (kMaxEv - kMinEv);
+		
+		Look look = Look::None;
 
 		// 1. Clamp negative out-of-gamut values and apply inset matrix
 		pix val{
@@ -3295,7 +3297,9 @@ enum class Look {
 		val = mul(kOutsetMatrix, val);
 
 		// 5. Optional creative look & final clamp
-		val = applyLook(val, look);
+		val = applyLook(val, look, saturation);
+		
+		//val = srgbToLinear(val);
 
 		return {
 			std::clamp(val.r, 0.0f, 1.0f),
@@ -3309,7 +3313,7 @@ void gImage::ApplyToneMapAgX(float saturation, int threadcount)
 	// Converts scene-referred linear Rec. 709 RGB to display-referred sRGB-encoded RGB.
 	#pragma omp parallel for num_threads(threadcount)
 	for (unsigned i=0; i<image.size(); i++) {
-		image[i] =  tonemap(image[i]);
+		image[i] =  tonemap(image[i], saturation);
 	}
 }
 
