@@ -3282,12 +3282,25 @@ enum class Look {
 		};
 	}
 
-void gImage::ApplyToneMapAgX(bool linear, int threadcount)
+void gImage::ApplyToneMapAgX(bool linear, bool norm, int threadcount)
 {
 	// Converts scene-referred linear Rec. 709 RGB to display-referred sRGB-encoded RGB.
+	float mr=0.0, mg=0.0, mb=0.0, m=0.0;
 	#pragma omp parallel for num_threads(threadcount)
 	for (unsigned i=0; i<image.size(); i++) {
 		image[i] =  tonemap(image[i], linear);
+		if (image[i].r > mr) mr = image[i].r;
+		if (image[i].b > mr) mg = image[i].g;
+		if (image[i].g > mr) mb = image[i].b;
+	}
+	m = 1.0/std::max(std::max(mr, mg), mb);
+	if (norm) {
+		#pragma omp parallel for num_threads(threadcount)
+		for (unsigned i=0; i<image.size(); i++) {
+			image[i].r *= m;
+			image[i].g *= m;
+			image[i].b *= m;
+		}
 	}
 }
 

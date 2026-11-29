@@ -296,12 +296,14 @@ class TonePanel: public PicProcPanel
 				tonemode = TONEAGX;
 				if (p.GetCount() >=2) 
 					if (p[1] == "true")
-					agxlinear->SetValue(true);
-				else
-					agxlinear->SetValue(false);
-			}
-			else {
-				agxlinear->SetValue(false);
+						agxlinear->SetValue(true);
+					else
+						agxlinear->SetValue(false);
+				if (p.GetCount() >=3) 
+					if (p[2] == "true")
+						tonenorm->SetValue(true);
+					else
+						tonenorm->SetValue(false);
 			}
 
 		}
@@ -449,10 +451,9 @@ class TonePanel: public PicProcPanel
 						q->setParams(wxString::Format("filmic,%0.2f,%0.2f,%0.2f,%0.2f,%0.2f",filmicA->GetFloatValue(),filmicB->GetFloatValue(),filmicC->GetFloatValue(),filmicD->GetFloatValue(),power->GetFloatValue()));
 					break;
 				case TONEAGX:
-					if (agxlinear->GetValue())
-						q->setParams(wxString::Format("agx,true"));
-					else
-						q->setParams(wxString::Format("agx,false"));
+					wxString lin = agxlinear->GetValue() ? "true" : "false";
+					wxString norm = tonenorm->GetValue() ? "true" : "false";
+					q->setParams(wxString::Format("agx,%s,%s",lin, norm));
 					break;
 			}
 			//if (tc) tc->SetCurve(makeXArray(10000));
@@ -519,10 +520,7 @@ class TonePanel: public PicProcPanel
 				X.Apply1DLUT(lut);
 			}
 			else if (agxb->GetValue()) {
-				if (agxlinear->GetValue())
-					X.ApplyToneMapAgX(true);
-				else
-					X.ApplyToneMapAgX(false);
+				X.ApplyToneMapAgX(agxlinear->GetValue(),tonenorm->GetValue());
 			}
 			else if (filmicb->GetValue()) {
 				X.ApplyToneMapFilmic(filmicA->GetFloatValue(),filmicB->GetFloatValue(),filmicC->GetFloatValue(),filmicD->GetFloatValue(),power->GetFloatValue(), tonenorm->GetValue());

@@ -228,7 +228,109 @@ std::map<std::string,std::string> parse_blackwhitepoint(std::string paramstring)
 	return pmap;
 }
 
+//img <li><b>cdl</b>
+//img <ul>
+//img <li><b>&lt;slopeR%gt;,&lt;slopeG%gt;,&lt;slopeB%gt;,&lt;offsetR%gt;,&lt;offsetG%gt;,&lt;offsetB%gt;,&lt;powerR%gt;,&lt;powerG%gt;,&lt;powerB%gt;,&lt;saturation%gt; - applies a Color Decision List to the image. </li>
+//img </ul>
+//img </li><br>
+std::map<std::string,std::string> parse_cdl(std::string paramstring)
+{
+	std::map<std::string,std::string> pmap;
+	//collect all defaults into pmap:
 
+	if (paramstring.size() != 0 && paramstring.at(0) == '{') {  //if string is a JSON map, parse it into pmap;
+		pmap = parse_JSONparams(paramstring);
+	}
+
+	//if string has name=val;name=val.., pairs, just parse them into pmap:
+	else if (paramstring.find("=") != std::string::npos) {  //name=val pairs
+		pmap = parseparams(paramstring); 
+	}
+
+	else { //positional
+		std::vector<std::string> p = split(paramstring, ",");
+		int psize = p.size();
+		pmap["mode"] = "default";
+	
+		if (psize < 10) {
+			pmap["error"] = string_format("cdl:ParseError - improper number of parameters: should be 10, is %d",psize);
+			return pmap;
+		}
+		
+		if (isFloat(p[0])) {
+			pmap["slopeR"] = p[0]; 
+		}
+		else {
+			pmap["error"] = string_format("cdl:ParseError - Expected float slopeR, instead got: %s", p[1].c_str()); 
+			return pmap;
+		}
+		if (isFloat(p[1])) {
+			pmap["slopeG"] = p[1];
+		} 
+		else {
+			pmap["error"] = string_format("cdl:ParseError - Expected float slopeG, instead got: %s", p[2].c_str()); 
+			return pmap;
+		}
+		if (isFloat(p[2])) {
+			pmap["slopeB"] = p[2]; 
+		} 
+		else {
+			pmap["error"] = string_format("cdl:ParseError - Expected float slopeB, instead got: %s", p[3].c_str()); 
+			return pmap;
+		}
+		if (isFloat(p[3])) {
+			pmap["offsetR"] = p[3];
+		} 
+		else {
+			pmap["error"] = string_format("cdl:ParseError - Expected float offsetR, instead got: %s", p[4].c_str()); 
+			return pmap;
+		}
+		if (isFloat(p[4])) {
+			pmap["offsetG"] = p[4];
+		} 
+		else {
+			pmap["error"] = string_format("cdl:ParseError - Expected float offsetG, instead got: %s", p[4].c_str()); 
+			return pmap;
+		}
+		if (isFloat(p[5])) {
+			pmap["offsetB"] = p[5];
+		} 
+		else {
+			pmap["error"] = string_format("cdl:ParseError - Expected float offsetB, instead got: %s", p[4].c_str()); 
+			return pmap;
+		}
+		if (isFloat(p[6])) {
+			pmap["powerR"] = p[6];
+		} 
+		else {
+			pmap["error"] = string_format("cdl:ParseError - Expected float powerR, instead got: %s", p[4].c_str()); 
+			return pmap;
+		}
+		if (isFloat(p[7])) {
+			pmap["powerG"] = p[7];
+		} 
+		else {
+			pmap["error"] = string_format("cdl:ParseError - Expected float powerG, instead got: %s", p[4].c_str()); 
+			return pmap;
+		}
+		if (isFloat(p[8])) {
+			pmap["powerB"] = p[8];
+		} 
+		else {
+			pmap["error"] = string_format("cdl:ParseError - Expected float powerB, instead got: %s", p[4].c_str()); 
+			return pmap;
+		}
+		if (isFloat(p[9])) {
+			pmap["saturation"] = p[9];
+		} 
+		else {
+			pmap["error"] = string_format("cdl:ParseError - Expected float saturation, instead got: %s", p[4].c_str()); 
+			return pmap;
+		}
+		
+	}
+	return pmap;
+}
 
 //img <li><b>colorspace</b>
 //img <ul>
@@ -1715,7 +1817,7 @@ std::map<std::string,std::string> parse_subtract(std::string paramstring)
 //img <li><b>:loggamma</b></li>
 //img <li><b>:lut,lutfile</b></li>
 //img <li><b>:filmic[,&lt;Afloat&gt;,&lt;Bfloat&gt;,&lt;Cfloat&gt;,&lt;Dfloat&gt;][,&lt;pfloat&gt;][,norm]</b></li>
-//img <li><b>:agx[,&lt;saturation&gt;]</b></li>
+//img <li><b>:agx[,linear][,norm]</b></li>
 //img </ul>
 //img </li><br>
 std::map<std::string,std::string> parse_tone(std::string paramstring)
@@ -1890,12 +1992,21 @@ std::map<std::string,std::string> parse_tone(std::string paramstring)
 			pmap["mode"] = "agx";
 			pmap["cmdlabel"] = "tone:agx";
 			pmap["linear"] = "true";
-			if (psize >= 1) {
+			if (psize >= 2) {
 				if (p[1] == "false" | p[1] == "true") {
 					pmap["linear"] = p[1]; 
 				}
 				else {
 					pmap["error"] = string_format("tone:ParseError - Expected boolean (true/false) linear, instead got: %s", p[1].c_str()); 
+					return pmap;
+				}
+			}
+			if (psize >= 3) {
+				if (p[2] == "false" | p[2] == "true") {
+					pmap["norm"] = p[2]; 
+				}
+				else {
+					pmap["error"] = string_format("tone:ParseError - Expected boolean (true/false) norm, instead got: %s", p[1].c_str()); 
 					return pmap;
 				}
 			}

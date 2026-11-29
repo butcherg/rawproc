@@ -44,6 +44,7 @@
 #include "PicProcessorSpot.h"
 #include "PicProcessorLensDistortion.h"
 #include "PicProcessorLensVignetting.h"
+#include "PicProcessorCDL.h"
 
 #ifdef USE_GMIC
 #include "PicProcessorGMIC.h"
@@ -134,6 +135,7 @@ BEGIN_EVENT_TABLE(rawprocFrm,wxFrame)
 	EVT_MENU(ID_MNU_SPOT, rawprocFrm::MnuSpot)
 	EVT_MENU(ID_MNU_LENSDISTORTION, rawprocFrm::MnuLensDistortion)
 	EVT_MENU(ID_MNU_LENSVIGNETTING, rawprocFrm::MnuLensVignetting)
+	EVT_MENU(ID_MNU_CDL, rawprocFrm::MnuCDL)
 	
 #ifdef USE_GMIC
 	EVT_MENU(ID_MNU_GMIC, rawprocFrm::MnuGMIC)
@@ -326,6 +328,7 @@ void rawprocFrm::CreateGUIControls()
 	//disable - figure out cacorrect
 	//ID_MNU_ADDMnu_Obj->Append(ID_MNU_CACORRECT,	_("CACorrect"), _(""), wxITEM_NORMAL);
 #endif
+	ID_MNU_ADDMnu_Obj->Append(ID_MNU_CDL,	_("CDL"), _(""), wxITEM_NORMAL);
 	ID_MNU_ADDMnu_Obj->Append(ID_MNU_COLORSPACE,	_("Colorspace"), _(""), wxITEM_NORMAL);
 	ID_MNU_ADDMnu_Obj->Append(ID_MNU_CROP,		_("Crop"), _(""), wxITEM_NORMAL);
 	ID_MNU_ADDMnu_Obj->Append(ID_MNU_CURVE,		_("Curve"), _(""), wxITEM_NORMAL);
@@ -814,6 +817,7 @@ wxTreeItemId rawprocFrm::AddItem(wxString name, wxString command, bool display)
 	else if (name == "spot")			p = new PicProcessorSpot("spot", command, commandtree, pic);
 	else if (name == "lensdistortion")	p = new PicProcessorLensDistortion("lensdistortion", command, commandtree, pic);
 	else if (name == "lensvignetting")	p = new PicProcessorLensVignetting("lensvignetting", command, commandtree, pic);
+	else if (name == "cdl")				p = new PicProcessorCDL("cdl",command, commandtree, pic);
 #ifdef USE_GMIC
 	else if (name == "gmic")			p = new PicProcessorGMIC("gmic", command, commandtree, pic);
 #endif
@@ -2033,6 +2037,24 @@ void rawprocFrm::UpdateConfig(wxPropertyGridEvent& event)
 	//if (propname.Find("backgroundcolor") != wxNOT_FOUND) SetBackground();
 }
 
+
+void rawprocFrm::MnuCDL(wxCommandEvent& event)
+{
+	if (commandtree->IsEmpty()) return;
+	SetStatusText("");
+	try {
+		//parm tool.tone.initialvalue: The initial value of the tone tool, 1.0=no change (linear).  Default=gamma,1.0
+		//wxString val = wxString(myConfig::getConfig().getValueOrDefault("tool.cdl.linear","1"));
+		PicProcessorCDL *p = new PicProcessorCDL("cdl","1.0,1.0,1.0,0.0,0.0,0.0,1.0,1.0,1.0,1.0", commandtree, pic);
+		p->createPanel(parambook);
+		p->processPic();
+		if (!commandtree->GetNextSibling(p->GetId()).IsOk()) CommandTreeSetDisplay(p->GetId(),1510);
+	}
+	catch (std::exception& e) {
+		wxMessageBox(wxString::Format(_("Error: Adding cdl tool failed: %s"),e.what()));
+	}
+
+}
 
 void rawprocFrm::MnuTone(wxCommandEvent& event)
 {

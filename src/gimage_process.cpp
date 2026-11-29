@@ -191,6 +191,42 @@ std::map<std::string,std::string> process_blackwhitepoint(gImage &dib, std::map<
 
 }
 
+std::map<std::string,std::string> process_cdl(gImage &dib, std::map<std::string,std::string> params)
+{
+	std::map<std::string,std::string> result;
+	std::string imgmsg;
+
+	//error-catching:
+	if (params.find("mode") == params.end()) {  //all variants need a mode, now...
+		result["error"] = "cdl:ProcessError - no mode";
+	}
+	//nominal processing:
+	else {
+		int threadcount = getThreadCount(atoi(myConfig::getConfig().getValueOrDefault("tool.cdl.cores","0").c_str()));
+		result["threadcount"] = std::to_string(threadcount);
+	
+		if (params["mode"] == "default") {
+			float sR = atof(params["slopeR"].c_str());
+			float sG = atof(params["slopeG"].c_str());
+			float sB = atof(params["slopeB"].c_str());
+			float oR = atof(params["offsetR"].c_str());
+			float oG = atof(params["offsetG"].c_str());
+			float oB = atof(params["offsetB"].c_str());
+			float pR = atof(params["powerR"].c_str());
+			float pG = atof(params["powerG"].c_str());
+			float pB = atof(params["powerB"].c_str());
+			float sat = atof(params["saturation"].c_str());
+			_mark();
+			dib.ApplyCDL(sR, sG, sB, oR, oG, oB, pR, pB, pG, sat, threadcount);
+			result["duration"] = std::to_string(_duration());
+			result["treelabel"] = "cdl";
+			result["imgmsg"] = string_format("%0.2f,%0.2f,%0.2f,%0.2f,%0.2f,%0.2f,%0.2f,%0.2f,%0.2f,%0.2f (%d threads, %ssec)", sR, sG, sB, oR, oG, oB, pR, pB, pG, sat, threadcount, result["duration"].c_str());
+		}
+		else result["error"] = string_format("cdl:ProcessError - unrecognized mode: %s",params["mode"].c_str());
+	}
+	return result;
+}
+
 float ratstr2flt(std::string s) {
 	std::vector<std::string> fs = split(s, "/");
 	if (fs.size() < 2) return atof(fs[0].c_str());  //assume one number is already a float
@@ -1608,10 +1644,10 @@ std::map<std::string,std::string> process_tone(gImage &dib, std::map<std::string
 			imgmsg = string_format("filmic,%s,%s,%s,%s,%s",params["A"].c_str(),params["B"].c_str(),params["C"].c_str(),params["D"].c_str(),params["power"].c_str());
 		}
 		else if (params["mode"] == "agx") {
-			bool linear = true;
-			if (params["linear"] == "false") linear = false;
+			bool linear = (params["linear"] == "true") ? true : false;
+			bool norm = (params["norm"] == "true") ? true : false;
 			_mark();
-			dib.ApplyToneMapAgX(linear, threadcount);
+			dib.ApplyToneMapAgX(linear, norm, threadcount);
 			result["duration"] = std::to_string(_duration());
 			result["treelabel"] = "tone:agx";
 			result["commandstring"] = string_format("tone:agx,%s",params["linear"].c_str());

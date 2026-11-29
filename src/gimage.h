@@ -271,7 +271,7 @@ class gImage
 		void ApplyToneLine(double low, double high, GIMAGE_CHANNEL channel, int threadcount=0);
 		bool ApplyHaldCLUT(std::string filename, int threadcount=0);
 		bool Apply1DLUT(std::vector<pix> lut, int threadcount=0);
-		void ApplyToneMapAgX(bool linear, int threadcount=0);
+		
 		void ApplyCDL(	float slopeR, float slopeG, float slopeB, 
 						float offsetR, float offsetG, float offsetB, 
 						float powerR, float powerG, float powerB, 
@@ -328,6 +328,7 @@ class gImage
 		void ApplyToneMapLogGamma(int threadcount=0);
 		void ApplyNormalization(float newmin, float newmax, int threadcount=0);
 		void ApplyToneMapDualLogistic(std::map<std::string, std::string> parameters, int threadcount=0);
+		void ApplyToneMapAgX(bool linear, bool normalize=false, int threadcount=0);
 
 		//blur/noise algorithms:
 		void ApplyNLMeans(double sigma, int local, int patch, float threshold=-1.0, int threadcount=0); //-1 bypasses threshold, 0.0 and up bypasses any pixel >= threshold
