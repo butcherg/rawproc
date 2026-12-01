@@ -5,8 +5,8 @@
 #include "gimage.h"
 
 std::map<std::string,std::string> process_add(gImage &dib, std::map<std::string,std::string> params);
+std::map<std::string,std::string> process_agx(gImage &dib, std::map<std::string,std::string> params);
 std::map<std::string,std::string> process_blackwhitepoint(gImage &dib, std::map<std::string,std::string> params);
-std::map<std::string,std::string> process_cdl(gImage &dib, std::map<std::string,std::string> params);
 std::map<std::string,std::string> process_colorspace(gImage &dib, std::map<std::string,std::string> params);
 std::map<std::string,std::string> process_crop(gImage &dib, std::map<std::string,std::string> params);
 std::map<std::string,std::string> process_cropspectrum(gImage &dib, std::map<std::string,std::string> params);

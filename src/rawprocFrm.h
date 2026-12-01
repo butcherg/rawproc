@@ -136,7 +136,7 @@ class rawprocFrm : public wxFrame //, wxFileDropTarget
 			ID_MNU_LENSDISTORTION = 1050,
 			ID_MNU_LENSVIGNETTING = 1051,
 			ID_MNU_SAVEAS = 1052,
-			ID_MNU_CDL = 1053,
+			ID_MNU_AGX = 1053,
 
 			ID_MNU_TOOLLIST = 1100,
 			////GUI Enum Control ID End
@@ -217,7 +217,7 @@ class rawprocFrm : public wxFrame //, wxFileDropTarget
 	void MnuLensCorrection(wxCommandEvent& event);
 	void MnuLensDistortion(wxCommandEvent& event);
 	void MnuLensVignetting(wxCommandEvent& event);
-	void MnuCDL(wxCommandEvent& event);
+	void MnuAgX(wxCommandEvent& event);
 #ifdef USE_GMIC
 	void MnuGMIC(wxCommandEvent& event);
 #endif

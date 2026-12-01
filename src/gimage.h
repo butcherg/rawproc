@@ -272,10 +272,10 @@ class gImage
 		bool ApplyHaldCLUT(std::string filename, int threadcount=0);
 		bool Apply1DLUT(std::vector<pix> lut, int threadcount=0);
 		
-		void ApplyCDL(	float slopeR, float slopeG, float slopeB, 
+		void ApplyAgX(	float slopeR, float slopeG, float slopeB, 
 						float offsetR, float offsetG, float offsetB, 
 						float powerR, float powerG, float powerB, 
-						float saturation=1.0, int threadcount=0);
+						float saturation=1.0, bool linear=false, int threadcount=0);
 
 
 		//image geometry algorithms:
