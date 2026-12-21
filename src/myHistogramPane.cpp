@@ -168,10 +168,10 @@ void myHistogramPane::RecalcHistogram()
 		}
 	}
 	
-	for (unsigned i=0; i<hscale; i++) {
-		r[i] = wxPoint(i, (((float) histogram[i].r / (float) hmax) * h)+1);
-		g[i] = wxPoint(i, (((float) histogram[i].g / (float) hmax) * h)+1);
-		b[i] = wxPoint(i, (((float) histogram[i].b / (float) hmax) * h)+1);
+	for (unsigned i=0; i<hscale; i++) {  //h- to orient right-side-up
+		r[i] = wxPoint(i, h-(((float) histogram[i].r / (float) hmax) * h)+1);
+		g[i] = wxPoint(i, h-(((float) histogram[i].g / (float) hmax) * h)+1);
+		b[i] = wxPoint(i, h-(((float) histogram[i].b / (float) hmax) * h)+1);
 	}
 	Refresh();
 
@@ -224,13 +224,13 @@ void myHistogramPane::render(wxDC&  dc)
 	//Get a line height from an arbitrary character:
 	int lineheight = wxSize(dc.GetTextExtent("l")).GetHeight();
 
-
+/*  Doesn't work the way I thought for wxWidgets 3.2
 	if (EVaxis && !Unbounded)   //EVAxis currently incorrect for Unbounded...
 		dc.SetDeviceOrigin (xorigin+3, h-yorigin-lineheight);
 	else 
 		dc.SetDeviceOrigin (xorigin+3, h-yorigin-5);
 	dc.SetAxisOrientation(true,true);
-
+*/
 	//if (something I haven't defined yet) {
 		wxColour boundcolor = wxString2wxColour(wxString(myConfig::getConfig().getValueOrDefault("histogram.bound.color","128")));
 		wxPen origpen = dc.GetPen();
@@ -326,9 +326,9 @@ void myHistogramPane::render(wxDC&  dc)
 	float mlx_ev = hscale * mlx*pow(2.9, 1.0/mlx);
 
 //return to window coords:
-	dc.SetLogicalScale(1.0, 1.0);
-	dc.SetDeviceOrigin (0, 0);
-	dc.SetAxisOrientation(true,false);
+	//dc.SetLogicalScale(1.0, 1.0);
+	//dc.SetDeviceOrigin (0, 0);
+	//dc.SetAxisOrientation(true,false);
 
 	//if (mlx < 0) mlx = 0;
 	//if (mlx >= hscale) mlx = hscale-1;

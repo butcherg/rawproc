@@ -50,8 +50,10 @@ void myToneCurvePane::SetCurve(std::vector<float> curve, bool rescale)
 		resetscale = scale;
 		scaleincrement = scale / (float) w;
 	}
+	
 	c = curve;
-	paintNow();
+	//paintNow();
+	Refresh();
 }
 
 void myToneCurvePane::render(wxDC&  dc)
@@ -61,26 +63,20 @@ void myToneCurvePane::render(wxDC&  dc)
 	int w, h;
 	GetSize(&w, &h);
 	dc.Clear();
-	//wxString scaletext = wxString::Format("scale: %0.3f",scale);
-	//wxSize ts = dc.GetTextExtent(scaletext);
-	//dc.DrawText(scaletext, w-ts.GetWidth()-2, h-ts.GetHeight());
-	dc.SetDeviceOrigin (0, h);
-	dc.SetAxisOrientation(true,true);
-	//dc.SetLogicalScale(scale, resetscale);
-	dc.SetLogicalScale(scale, scale);
-	wxPoint *cp = new wxPoint[range];
-	for (unsigned i=0; i<range; i++) cp[i] = wxPoint(i, int((float) range*c[i]));
-	unsigned gridcolor = 128;
-	//dc.SetPen(wxPen(wxColour(gridcolor,gridcolor,gridcolor),linewidth,wxPENSTYLE_DOT));
-	dc.SetPen(wxPen(wxColour(gridcolor,gridcolor,gridcolor),linewidth));
-	dc.DrawLine(0,0,range,range);
-	dc.DrawLine(range*0.25,0,range*0.25,range);
-	dc.DrawLine(range*0.5,0,range*0.5,range);
-	dc.DrawLine(range*0.75,0,range*0.75,range);
-	dc.SetPen(wxPen(wxColour(0,0,0),linewidth));
-	dc.DrawLines(c.size(),cp,1,1);
-	delete [] cp;
+	unsigned gridcolor = 198;
+	dc.SetPen(wxPen(wxColour(gridcolor,gridcolor,gridcolor),1));
+	
+	dc.DrawLine(w*0.25,0,w*0.25,h);
+	dc.DrawLine(w*0.5,0,w*0.5,h);
+	dc.DrawLine(w*0.75,0,w*0.75,h);
+	
+	wxPointList cp;
+	for (unsigned i=0; i<range; i++) cp.Append(new wxPoint(w*((float)i/(float)range), h-(h*c[i])));
+	
+	dc.SetPen(wxPen(wxColour(0,0,0),1));
+	dc.DrawLines(&cp);
 }
+
 
 void myToneCurvePane::mouseWheelMoved(wxMouseEvent& event) 
 {	
